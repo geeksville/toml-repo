@@ -104,7 +104,7 @@ class Repo:
         self.config: TOMLDocument = self._load_config(default_toml)
         self._as_read = (
             self.config.as_string()
-        )  # the contents of the toml as we originally read from disk
+        )  # the contents of the toml as we last read from disk, or wrote to it
 
         self._monkey_patch()
         self._resolve_imports()
@@ -421,6 +421,11 @@ class Repo:
             # create the output directory if it doesn't exist
             config_path.parent.mkdir(parents=True, exist_ok=True)
             TOMLFile(config_path).write(self.config)
+            # Remember what we just wrote.  "Unchanged" is decided by comparing against
+            # this, and leaving it at the text we *loaded* made a value that returns to
+            # that text look like a no-op: A -> B -> A never persisted the second A, so a
+            # later process (starbash's GUI page vs. its run) saw B (starbash issue #34).
+            self._as_read = self.config.as_string()
             logging.debug(f"Wrote config to {config_path}")
 
     def _is_direct_toml_file(self) -> bool:
