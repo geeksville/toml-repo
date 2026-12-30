@@ -1,10 +1,20 @@
 name: CI
 
+# `pull_request` already covers every PR (its `branches` filter matches the *base*, so no
+# filter is needed), and a PR is the normal way a branch gets CI.  Running the same job
+# again on every *branch* push doubled each contribution, so `push` is limited to the
+# long-lived branch.  Use the "Run workflow" button (workflow_dispatch) for CI elsewhere.
 on:
   push:
-    branches: [ '**' ]
+    branches: [ main ]
   pull_request:
-    branches: [ '**' ]
+  workflow_dispatch:
+
+# A newer commit on the same ref supersedes the older run: cancel it instead of queueing
+# behind it (a PR ref is refs/pull/<n>/merge, so pushes to main are their own group).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
